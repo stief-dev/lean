@@ -433,13 +433,16 @@ Lean rejects the following definition, because the recursive call is on a
 
 -/
 
+
 /-
 __Exercise__: Re-define `addN` by using syntactic sugar and equation-style pattern matching.
 -/
 
-def addN₂ : Nat → Nat → Nat := sorry
+def addN₂ : Nat → Nat → Nat
+  | n, 0 => n
+  | n, m' + 1 => Nat.succ (addN₂ n m')
 
-example : addN₂ 4 5 = 9 := by sorry
+example : addN₂ 4 5 = 9 := by rfl
 
 
 /-
@@ -451,10 +454,13 @@ This is one of the main reasons for defining small reusable functions.
 __Exercise__: Define a recursive function `doubleN` that doubles its argument doubleN n = n+n
 -/
 
-def doubleN (n : Nat) : Nat := sorry
+def doubleN (n : Nat) : Nat :=
+  match n with
+  | 0 => 0
+  | n' + 1 => Nat.succ (Nat.succ (doubleN n'))
 
-example : doubleN 0 = 0   := by sorry
-example : doubleN 5 = 10  := by sorry
+example : doubleN 0 = 0   := by rfl
+example : doubleN 5 = 10  := by rfl
 
 
 /-
@@ -501,11 +507,15 @@ Define `isOdd`, which is `true` exactly for the odd numbers.
 You can do it by pattern matching, or by reusing `isEven` together with Boolean negation `!`.
 -/
 
-def isOdd (n : Nat) : Bool := sorry
+def isOdd (n : Nat) : Bool :=
+  match n with
+  | 0 => false
+  | 1 => true
+  | n' + 2 => isOdd n'
 
-example : isOdd 0 = false   := by sorry
-example : isOdd 7 = true    := by sorry
-example : isOdd 10 = false  := by sorry
+example : isOdd 0 = false   := by rfl
+example : isOdd 7 = true    := by rfl
+example : isOdd 10 = false  := by rfl
 
 
 /-
@@ -518,11 +528,14 @@ Exponentiation is repeated multiplication, recursively on the exponent:
 
 -/
 
-def powN (b e : Nat) : Nat := sorry
+def powN (b e : Nat) : Nat :=
+  match e with
+  | 0 => 1
+  | e' + 1 => mulN b (powN b e')
 
-example : powN 2 5 = 32 := by sorry
-example : powN 3 0 = 1  := by sorry
-example : powN 0 3 = 0  := by sorry
+example : powN 2 5 = 32 := by rfl
+example : powN 3 0 = 1  := by rfl
+example : powN 0 3 = 0  := by rfl
 
 
 /-
@@ -535,14 +548,16 @@ The factorial function is defined mathematically by
 
 -/
 
-def fact : Nat → Nat := sorry
+def fact : Nat → Nat
+  | 0 => 1
+  | n' + 1 => mulN (addN n' 1) (fact n')
 
-example : fact 0 = 1   := by sorry
-example : fact 1 = 1   := by sorry
-example : fact 5 = 120 := by sorry
+example : fact 0 = 1   := by rfl
+example : fact 1 = 1   := by rfl
+example : fact 5 = 120 := by rfl
 
 set_option maxRecDepth 2000 in --- to avoid `maximum recursion depth has been reached`
-example : fact 6 = 720 := by sorry
+example : fact 6 = 720 := by rfl
 
 
 /-
@@ -552,10 +567,11 @@ Define a function `tripleN` that computes three times its argument.
 Reuse `doubleN` and `addN` instead of writing a recursive definition.
 -/
 
-def tripleN (n : Nat) : Nat := sorry
+def tripleN (n : Nat) : Nat :=
+  addN (doubleN n) n
 
-example : tripleN 0 = 0  := by sorry
-example : tripleN 4 = 12 := by sorry
+example : tripleN 0 = 0  := by rfl
+example : tripleN 4 = 12 := by rfl
 
 
 /-
@@ -569,11 +585,14 @@ Define a recursive function `sumUpTo` such that `sumUpTo n = 0 + 1 + 2 + ... + n
 You may use Lean's built-in `+` here.
 -/
 
-def sumUpTo (n : Nat) : Nat := sorry
+def sumUpTo (n : Nat) : Nat :=
+  match n with
+  | 0 => 0
+  | n' + 1 => n' + 1 + sumUpTo n'
 
-example : sumUpTo 0 = 0   := by sorry
-example : sumUpTo 4 = 10  := by sorry
-example : sumUpTo 10 = 55 := by sorry
+example : sumUpTo 0 = 0   := by rfl
+example : sumUpTo 4 = 10  := by rfl
+example : sumUpTo 10 = 55 := by rfl
 
 
 /-
@@ -589,12 +608,16 @@ Observe that this definition has two base cases and *two* recursive calls.
 Lean accepts it because both calls are on smaller arguments.
 -/
 
-def fibN (n : Nat) : Nat := sorry
+def fibN (n : Nat) : Nat :=
+  match n with
+  | 0 => 0
+  | 1 => 1
+  | n' + 2 => addN (fibN n') (fibN (addN n' 1))
 
-example : fibN 0 = 0    := by sorry
-example : fibN 1 = 1    := by sorry
-example : fibN 7 = 13   := by sorry
-example : fibN 10 = 55  := by sorry
+example : fibN 0 = 0    := by rfl
+example : fibN 1 = 1    := by rfl
+example : fibN 7 = 13   := by rfl
+example : fibN 10 = 55  := by rfl
 
 
 end Exercises_on_recursion
@@ -652,11 +675,12 @@ __Exercise__ (`ltN`): define `ltN n m`, which tests whether `n < m`.
 Hint: `n < m` holds exactly when `n + 1 ≤ m`.  Reuse `leN`.
 -/
 
-def ltN (n m : Nat) : Bool := sorry
+def ltN (n m : Nat) : Bool :=
+  leN (n+1) m
 
-example : ltN 2 3 = true  := by sorry
-example : ltN 3 3 = false := by sorry
-example : ltN 4 3 = false := by sorry
+example : ltN 2 3 = true  := by rfl
+example : ltN 3 3 = false := by rfl
+example : ltN 4 3 = false := by rfl
 
 end Comparing_natural_numbers
 
@@ -688,8 +712,7 @@ quantified variables.  For example, since `addN` recurses on its *second* argume
 if in a property such argument is zero, then `rfl` works, since `addN n 0` can be computed.
 -/
 
-theorem addN_zero (n : Nat) : addN n 0 = n := by
-  rfl
+theorem addN_zero (n : Nat) : addN n 0 = n := by rfl
 
 /-
 The `rfl` tactic also works for the following property, which holds by unfolding the
@@ -704,9 +727,9 @@ __Exercise__: prove the corresponding theorems for `mulN`:
 * `mulN_succ_right`: n * (m+1) = n * m + n
 -/
 
-theorem mulN_zero_right (n : Nat) : mulN n 0 = 0 := by sorry
+theorem mulN_zero_right (n : Nat) : mulN n 0 = 0 := by rfl
 
-theorem mulN_succ_right (n m : Nat) : mulN n (m + 1) = addN (mulN n m) n := by sorry
+theorem mulN_succ_right (n m : Nat) : mulN n (m + 1) = addN (mulN n m) n := by rfl
 
 
 end Proofs_by_simplification
@@ -739,9 +762,7 @@ have an equality.
 /-
 Here is another example of application of the `rw` tactic.
 -/
-theorem addN_id : ∀ n m : Nat,
-  n = m →
-  n + n = m + m := by
+theorem addN_id : ∀ n m : Nat, n = m → n + n = m + m := by
   intros n m        --- choose names for universally quantified variables
   intros h          --- move the antecedent of the implication into the hypotheses
   rw [h]            --- rewrite h in the goal using the hypothesis h (left-to-right)
@@ -759,9 +780,7 @@ direction was implicitly from *left-to-right*.  For example, after the applicati
 
 It is also possible to apply rewriting *right-to-left* (check the difference in the Infoview).
 -/
-theorem addN_id₂ : ∀ n m : Nat,
-  n = m →
-  n + n = m + m := by
+theorem addN_id₂ : ∀ n m : Nat, n = m → n + n = m + m := by
   intros n m        --- choose names for universally quantified variables
   intros h          --- move the antecedent of the implication into the hypotheses
   rw [<-h]          --- rewrite h in the goal using the hypothesis h (right-to-left)
@@ -819,8 +838,9 @@ __Exercise__: Prove in the same way that `isZero n = eqN n 0`.
 -/
 
 theorem isZero_eq_eqN (n : Nat) : isZero n = eqN n 0 := by
-  sorry
-
+  cases n with
+  | zero => rfl
+  | succ _ => rfl
 
 /-
 ### Case analysis on an equality
@@ -969,14 +989,19 @@ __Exercise__: (`addN_zero_eq`) Use `rw` and `exact` to prove the following prope
 -/
 
 theorem addN_zero_eq (n m : Nat) (h : n = m) : addN n 0 = m := by
-  sorry
+  rw [addN_zero]
+  exact h
 
 /-
 __Exercise__: (`addN_zero_trans`) Prove the following property.
 -/
 
 theorem addN_zero_trans : ∀ a b c : Nat, a = b → b = c → addN a 0 = c := by
-  sorry
+  intros a b c
+  intros h1 h2
+  rw [addN_zero]
+  rw [h1]
+  exact h2
 
 end Proofs_by_exact
 
@@ -991,8 +1016,7 @@ A proof can be easier to understand if we divide it into smaller steps.
 The `have` tactic lets us prove an intermediate fact and give it a name.
 -/
 
-example (a b c : Nat) (hab : a = b) (hbc : b = c) :
-    Nat.succ a = Nat.succ c := by
+example (a b c : Nat) (hab : a = b) (hbc : b = c) : Nat.succ a = Nat.succ c := by
   have hac : a = c := by    -- first prove the intermediate fact `a = c`
     rw [hbc] at hab         -- (look at the changed hypothesis)
     exact hab
@@ -1155,7 +1179,7 @@ section Exercises
 -/
 
 theorem addN_one_right (n : Nat) : addN n 1 = Nat.succ n := by
-  sorry
+  rfl
 
 
 /-
@@ -1165,9 +1189,12 @@ Use `addN_succ_right` twice.  Observe the goal in the Infoview after each
 application of `rw`.
 -/
 
-theorem addN_two_steps (n m : Nat) :
-    addN n (m + 1 + 1) = addN n m + 1 + 1 := by
-  sorry
+theorem addN_two_steps (n m : Nat) : addN n (m + 1 + 1) = addN n m + 1 + 1 := by
+  rw [addN_succ_right n (m+1)]
+  rw [addN_succ_right n m]
+
+
+
 
 
 /-
@@ -1177,9 +1204,10 @@ Rewrite both occurrences of `addN` in `h`, using `addN_zero n` and
 `addN_zero m`.  Then close the goal with `exact`.
 -/
 
-theorem addN_zero_cancel (n m : Nat)
-    (h : addN n 0 = addN m 0) : n = m := by
-  sorry
+theorem addN_zero_cancel (n m : Nat) (h : addN n 0 = addN m 0) : n = m := by
+  rw [addN_zero n] at h
+  rw [addN_zero m] at h
+  exact h
 
 
 /-
@@ -1188,10 +1216,9 @@ theorem addN_zero_cancel (n m : Nat)
 Use `hab` from right to left in the goal, and then use `exact`.
 -/
 
-theorem eq_from_common_left (a b c : Nat)
-    (hab : a = b) (hac : a = c) : b = c := by
-  sorry
-
+theorem eq_from_common_left (a b c : Nat) (hab : a = b) (hac : a = c) : b = c := by
+  rw [<-hab]
+  exact hac
 
 /-
 ### Exercise: Case analysis on a natural number
@@ -1201,8 +1228,9 @@ resulting goals can be closed by computation.
 -/
 
 theorem leN_eq_eqN_zero (n : Nat) : leN n 0 = eqN n 0 := by
-  sorry
-
+  cases n with
+  | zero => rfl
+  | succ _ => rfl
 
 /-
 ### Exercise: Case analysis on an impossible equality
@@ -1211,7 +1239,8 @@ Introduce the equality as a hypothesis and then perform case analysis on it.
 -/
 
 theorem zero_ne_succ (n : Nat) : 0 = Nat.succ n → False := by
-  sorry
+  intros h
+  cases h with
 
 
 /-
@@ -1221,9 +1250,10 @@ Use `apply eq_trans₂ a b c`.  This creates two goals: solve them using the
 hypotheses `hab` and `hbc`.
 -/
 
-theorem eq_trans_apply (a b c : Nat)
-    (hab : a = b) (hbc : b = c) : a = c := by
-  sorry
+theorem eq_trans_apply (a b c : Nat) (hab : a = b) (hbc : b = c) : a = c := by
+  apply eq_trans₂ a b c
+  exact hab
+  exact hbc
 
 
 /-
@@ -1236,7 +1266,11 @@ theorem succ_succ_succ_injective (a b : Nat) :
     Nat.succ (Nat.succ (Nat.succ a)) =
       Nat.succ (Nat.succ (Nat.succ b)) →
     a = b := by
-  sorry
+  intros h
+  apply succN_injective a b
+  apply succN_injective (Nat.succ a) (Nat.succ b)
+  apply succN_injective (Nat.succ (Nat.succ a)) (Nat.succ (Nat.succ b))
+  exact h
 
 
 /-
@@ -1249,8 +1283,12 @@ First use `have` and `succN_injective` to obtain proofs of `a = b` and
 theorem eq_from_succ_chain (a b c : Nat)
     (hab : Nat.succ a = Nat.succ b)
     (hbc : Nat.succ b = Nat.succ c) : a = c := by
-  sorry
-
+  have h1 : a = b := by
+    exact succN_injective a b hab
+  have h2 : b = c := by
+    exact succN_injective b c hbc
+  rw [h1]
+  exact h2
 
 /-
 ### Exercise: Simplification using a hypothesis
@@ -1261,7 +1299,7 @@ negation.
 
 theorem not_eqN_of_false (a b : Nat) (h : eqN a b = false) :
     !(eqN a b) = true := by
-  sorry
+  simp [h]
 
 
 /-
@@ -1271,7 +1309,9 @@ Solve this by way of rewriting the right theorems or assumptions.
 -/
 
 theorem plus_id : ∀ n m o : Nat, n = m → m = o → n + m = m + o := by
-  sorry
+  intros n m o
+  intros h1 h2
+  rw [h1, h2]
 
 
 /-
@@ -1281,7 +1321,11 @@ Solve this by way of rewriting the right theorems or assumptions.
 -/
 
 theorem mult_n_0_m_0 : ∀ n m : Nat, addN (mulN n 0) (mulN m 0) = 0 := by
-  sorry
+  intros n m
+  rw [mulN_zero_right]
+  rw [mulN_zero_right]
+  rfl
+
 
 
 /-
@@ -1291,7 +1335,10 @@ Hint: you can discharge a contradiction `h` with `cases h`.
 -/
 
 theorem one_not_double : ∀ n, 1 = mulN 2 n → False := by
-  sorry
+  intros n h
+  cases n with
+  | zero => cases h
+  | succ k => cases h
 
 
 end Exercises

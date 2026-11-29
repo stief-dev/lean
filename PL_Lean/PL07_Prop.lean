@@ -14,15 +14,15 @@ This is the foundation of Lean and of every proof assistant based on type theory
 
 Here is the correspondence that we will build, one row at a time:
 
-    Logic                   Types
-    --------------------    ---------------------------
-    P → Q     (implies)     A → B       (functions)
-    P ∧ Q     (and)         A × B       (products)
-    P ∨ Q     (or)          A ⊕ B       (sums)
-    True                    Unit
-    False                   Empty
-    P → False (not)         A → Empty
-    P ↔ Q     (iff)         (A → B) × (B → A)
+    Logic                 Types (programs)             Lean
+    --------------------  ---------------------------  ---------------------------
+    P → Q   (implies)     A → B     (functions)        P → Q
+    P ∧ Q   (and)         A × B     (pairs)            P ∧ Q
+    P ∨ Q   (or)          A ⊕ B     (tagged unions)    P ∨ Q
+    True                  Unit                         True
+    False                 Empty                        False
+    ¬P      (not)         A → Empty                    ¬P   (i.e., P → False)
+    P ↔ Q   (iff)         (A → B) × (B → A)            P ↔ Q
 
 By the end of the lecture, you should be able to:
 
@@ -109,9 +109,9 @@ __Checkpoint 1__  Which of the following examples is a *proof* and which is a *p
 Is `2 + 2 = 5` a proposition?  Can you prove it?
 -/
 
-example : 2 + 2 = 4 := rfl
-example : Nat := 2 + 2
-example : Bool := true
+example : 2 + 2 = 4 := rfl  -- proof
+example : Nat := 2 + 2  -- program
+example : Bool := true  -- program
 
 /-
 __Checkpoint 2__  Predict the types of the following three expressions,
@@ -120,10 +120,10 @@ third mention `Prop` in the binder: they are *polymorphic* in a proposition `P`,
 exactly like the polymorphic functions of the previous lab were polymorphic in a type.
 -/
 
-#check (fun {A : Type} (a : A) => a)
-#check (fun {P : Prop} (p : P) => p)
-#check (fun {A B : Type} (a : A) (_ : B) => a)
-#check (fun {P Q : Prop} (p : P) (_ : Q) => p)
+#check (fun {A : Type} (a : A) => a)  -- A → A
+#check (fun {P : Prop} (p : P) => p)  -- P → P
+#check (fun {A B : Type} (a : A) (_ : B) => a)  -- A → B → A
+#check (fun {P Q : Prop} (p : P) (_ : Q) => p)  -- P → Q → P
 
 
 end Types_and_proofs
@@ -225,7 +225,8 @@ __Checkpoint 3__  Prove the K combinator in tactic mode.
 -/
 
 theorem k_tac {P Q : Prop} : P → Q → P := by
-  sorry
+  intro p q
+  exact p
 
 
 /-
@@ -294,7 +295,7 @@ It is inhabited by functions that take as input an element `a : A` and a functio
 -/
 
 theorem mp_term_data {A B : Prop} : A → (A → B) → B :=
-  sorry
+  fun a f => f a
 
 /-
 In logic, the type above is a proposition known as **modus ponens**:
@@ -306,10 +307,12 @@ Write proofs (both in term mode and tactic mode) for it.
 -/
 
 theorem mp_term {P Q : Prop} : P → (P → Q) → Q :=
-  sorry
+  fun p h => h p
 
 theorem mp_tac {P Q : Prop} : P → (P → Q) → Q := by
-  sorry
+  intro p h
+  apply h
+  exact p
 
 
 end Implication
@@ -416,9 +419,9 @@ Do you expect Lean to accept the following claim, which says that they are *equa
 And what about the second and the third claims?
 -/
 
--- example : @and_left_tac = @and_left_term := rfl
+example : @and_left_tac = @and_left_term := rfl
 -- example (a b : Nat) : a = b := rfl
--- example : @fst_term = @fst_tac := rfl
+example : @fst_term = @fst_tac := rfl
 
 /-
 The first claim is accepted. Indeed, Lean treats all proofs of the same proposition as
@@ -471,10 +474,12 @@ __Checkpoint 5__ Check that the same proofs hold when switching from types to pr
 -/
 
 theorem and_swap_term {P Q : Prop} : P ∧ Q → Q ∧ P :=
-  sorry
+  fun h => ⟨h.2, h.1⟩
 
 theorem and_swap_tac {P Q : Prop} : P ∧ Q → Q ∧ P := by
-  sorry
+  intro h
+  rcases h with ⟨p, q⟩
+  exact ⟨q, p⟩
 
 
 /- ## Exercise: Currying and uncurrying (difficulty: 2/4)
@@ -484,16 +489,22 @@ Hint: to use a hypothesis `f : P ∧ Q → R` you must first build a proof of `P
 to use `h : P ∧ Q` as a function argument, take its components `h.1` and `h.2`. -/
 
 theorem curry_tac {P Q R : Prop} : (P ∧ Q → R) → P → Q → R := by
-  sorry
+  intro h p q
+  apply h
+  exact ⟨p, q⟩
 
 theorem curry_term {P Q R : Prop} : (P ∧ Q → R) → P → Q → R :=
-  sorry
+  fun h p q => h ⟨p, q⟩
 
 theorem uncurry_tac {P Q R : Prop} : (P → Q → R) → P ∧ Q → R := by
-  sorry
+  intro h₁ h₂
+  rcases h₂ with ⟨p, q⟩
+  apply h₁
+  exact p
+  exact q
 
 theorem uncurry_term {P Q R : Prop} : (P → Q → R) → P ∧ Q → R :=
-  sorry
+  fun h₁ h₂ => h₁ h₂.1 h₂.2
 
 end Conjunction
 
@@ -588,10 +599,20 @@ Prove the *elimination rule* of disjunction: if `P` implies `R` and `Q` implies 
 -/
 
 theorem or_elim_tac {P Q R : Prop} : (P → R) → (Q → R) → P ∨ Q → R := by
-  sorry
+  intro h₁ h₂ h₃
+  rcases h₃ with p | q
+  apply h₁
+  exact p
+  apply h₂
+  exact q
+
 
 theorem or_elim_term {P Q R : Prop} : (P → R) → (Q → R) → P ∨ Q → R :=
-  sorry
+  fun h₁ h₂ s =>
+    match s with
+    | .inl s => h₁ s
+    | .inr s => h₂ s
+
 
 end Disjunction
 
@@ -734,10 +755,12 @@ Give tactic proof and term proof of:
 -/
 
 theorem contrapositive_term {P Q : Prop} : (P → Q) → ¬Q → ¬P :=
-  sorry
+  fun h nq => fun p => nq (h p)
 
 theorem contrapositive_tac {P Q : Prop} : (P → Q) → ¬Q → ¬P := by
-  sorry
+  intro h nq p
+  have q : Q := h p
+  contradiction
 
 end Falsity_and_negation
 
@@ -789,10 +812,12 @@ theorem imp_true_tactic {P : Prop} : P → True := by
 Conversely, from a proof of `P`, we can construct a proof of `True ∧ P`. -/
 
 theorem true_and_elim {P : Prop} : True ∧ P → P := by
-  sorry
+  intro h
+  exact h.2
 
 theorem true_and_intro {P : Prop} : P → True ∧ P := by
-  sorry
+  intro p
+  exact ⟨True.intro, p⟩
 
 end True
 
@@ -841,9 +866,13 @@ one mentions the axiom of choice (from which `Classical.em` is derived).
 `(¬Q → ¬P) → (P → Q)`, which is classical. -/
 
 theorem contrapositive_conv_tac {P Q : Prop} : (¬Q → ¬P) → (P → Q) := by
-  sorry
+  intro h p
+  rcases Classical.em Q with q | nq
+  · exact q
+  · exfalso
+    exact (h nq) p
 
 theorem contrapositive_conv_term {P Q : Prop} : (¬Q → ¬P) → (P → Q) :=
-  sorry
+  fun h => fun p => Classical.byContradiction (fun nq => h nq p)
 
 end Classical_boundary

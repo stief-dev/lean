@@ -134,13 +134,17 @@ Next, decide which of the three commented-out lines Lean would reject, and
 *why*.  Remove the comment marker to test your guess.
 -/
 
+-- (1) Nat
+-- (2) Type
+-- (3) Type
+
 #check identityExplicit Nat 5
 #check identityExplicit Bool
 #check identityExplicit (List Nat)
 
--- #check identityExplicit Nat true
--- #check identityExplicit Bool true
--- #check identityExplicit 5 Nat
+-- #check identityExplicit Nat true  "true is not a Nat"
+#check identityExplicit Bool true
+-- #check identityExplicit 5 Nat     "5 is not a Type"
 
 
 /- __Exercise (difficulty: 1/4)__ Define a function that, given a value `x` of
@@ -149,10 +153,10 @@ The type parameter is explicit for the moment.
 -/
 
 def duplicateExplicit (A : Type) (x : A) : A × A :=
-  sorry
+  (x, x)
 
-example : duplicateExplicit Nat 4 = (4, 4) := by sorry
-example : duplicateExplicit Bool false = (false, false) := by sorry
+example : duplicateExplicit Nat 4 = (4, 4) := by rfl
+example : duplicateExplicit Bool false = (false, false) := by rfl
 
 end Motivation
 
@@ -225,9 +229,9 @@ Below, `emptyList` has an implicit parameter but *no* value parameter.
 How can Lean possibly find `A`?
 -/
 
--- #check identityImplicit 5
+#check identityImplicit 5
 -- #check identityImplicit Nat 5
--- #check @identityImplicit Nat 5
+#check @identityImplicit Nat 5
 -- #check @identityImplicit 5
 
 def emptyList {A : Type} : List A :=
@@ -236,17 +240,17 @@ def emptyList {A : Type} : List A :=
 #check (emptyList : List Nat)
 #check (emptyList : List Bool)
 
--- #eval emptyList      -- what do you expect?  Try it.
+-- #eval emptyList     -- what do you expect?  Try it.
 
 
 /- __Exercise (difficulty: 1/4)__ Rewrite `duplicateExplicit` using an implicit
 type parameter. -/
 
 def duplicate {A : Type} (x : A) : A × A :=
-  sorry
+  (x, x)
 
-example : duplicate 4 = (4, 4) := by sorry
-example : duplicate false = (false, false) := by sorry
+example : duplicate 4 = (4, 4) := by rfl
+example : duplicate false = (false, false) := by rfl
 
 
 /-
@@ -278,10 +282,10 @@ the elaborator (`identityImplicit 5`).
 __Checkpoint 3__  Predict which of the following types are legit.
 -/
 
--- #check @duplicate Nat 4
+#check @duplicate Nat 4
 -- #check @duplicate 4
--- #check duplicate 4
--- #check (duplicate 4).1 + 1
+#check duplicate 4
+#check (duplicate 4).1 + 1
 -- #check (duplicate 4) + 1
 
 
@@ -401,9 +405,9 @@ why the signature has three type parameters. -/
 
 def replaceFirst {A : Type} {B : Type} {C : Type}
     (newFirst : C) (p : A × B) : C × B :=
-  sorry
+  (newFirst, p.2)
 
-example : replaceFirst false (3, "hello") = (false, "hello") := by sorry
+example : replaceFirst false (3, "hello") = (false, "hello") := by rfl
 
 
 /-
@@ -431,10 +435,12 @@ an element of type `A`, apply `f` to obtain a `B`.  Preserve `none`. -/
 
 def mapOptionP {A : Type} {B : Type}
     (f : A → B) (o : Option A) : Option B :=
-  sorry
+  match o with
+  | none => none
+  | some x => some (f x)
 
-example : mapOptionP Nat.succ (some 4) = some 5 := by sorry
-example : mapOptionP Nat.succ none = none := by sorry
+example : mapOptionP Nat.succ (some 4) = some 5 := by rfl
+example : mapOptionP Nat.succ none = none := by rfl
 
 
 /- __Exercise (difficulty: 1/4)__ Prove that swapping a polymorphic pair twice
@@ -442,7 +448,7 @@ returns the original pair. -/
 
 theorem swapP_twice {A : Type} {B : Type} (p : A × B) :
     swapP (swapP p) = p := by
-  sorry
+  rfl
 
 
 /- __Exercise (difficulty: 1/4)__ Prove that mapping the identity function over
@@ -452,8 +458,8 @@ an option leaves it unchanged. -/
 
 theorem mapOptionP_identity {A : Type} (o : Option A) :
     mapOptionP (fun x => x) o = o := by
-  sorry
-
+  simp [mapOptionP]
+  cases o <;> rfl
 
 /-
 ### Uniform behaviour (parametricity)
@@ -486,30 +492,30 @@ __Checkpoint 5__  The type `{A : Type} → A → A → A` has (at least) two
 inhabitants that behave differently.  Define them.
 -/
 
-def pickFirst {A : Type} (x y : A) : A :=
-  sorry
+def pickFirst {A : Type} (x _ : A) : A :=
+  x
 
-def pickSecond {A : Type} (x y : A) : A :=
-  sorry
+def pickSecond {A : Type} (_ y : A) : A :=
+  y
 
-example : pickFirst 10 20 = 10      := by sorry
-example : pickSecond 10 20 = 20     := by sorry
-example : pickFirst "a" "b" = "a"   := by sorry
-example : pickSecond "a" "b" = "b"  := by sorry
+example : pickFirst 10 20 = 10      := by rfl
+example : pickSecond 10 20 = 20     := by rfl
+example : pickFirst "a" "b" = "a"   := by rfl
+example : pickSecond "a" "b" = "b"  := by rfl
 
 /-
 __Checkpoint 6__  Define (total, terminating) functions with the given types.
 -/
 
-example : {A : Type} → A → A          := sorry
+example : {A : Type} → A → A          := λ x => x
 
 -- Define two different functions with the given type
-example : {A : Type} → A → Option A   := sorry
-example : {A : Type} → A → Option A   := sorry
+example : {A : Type} → A → Option A   := λ x => some x
+example : {A : Type} → A → Option A   := λ _ => none
 
 -- Define two different functions with the given type
-example : {A : Type} → A → Bool       := sorry
-example : {A : Type} → A → Bool       := sorry
+example : {A : Type} → A → Bool       := λ _ => true
+example : {A : Type} → A → Bool       := λ _ => false
 
 /-
 Note how much the type alone tells us!  This phenomenon is called
@@ -591,13 +597,13 @@ The constructors of `List` are themselves polymorphic functions.  Predict
 the types of the following expressions, and which ones will be rejected.
 -/
 
--- #check [1,2,3]
--- #check [[1],[2],[3]]
+#check [1,2,3]
+#check [[1],[2],[3]]
 -- #check [[1],2,[3]]
--- #check [some 1,none,some 3]
+#check [some 1,none,some 3]
 -- #check [some 1,none,some false]
--- #check [Sum.inl 10, Sum.inr true, Sum.inl 20]
--- #check [Sum.inl 10, Sum.inr 20]
+#check [Sum.inl 10, Sum.inr true, Sum.inl 20]
+#check [Sum.inl 10, Sum.inr 20]
 -- #check [Sum.inl 10, Sum.inl true]
 -- #check [Sum.inl 10, Sum.inl 5]
 
@@ -630,23 +636,27 @@ a function `List A → A` cannot exist.
 element of a list.  The tail of the empty list is again the empty list. -/
 
 def tailL {A : Type} (xs : List A) : List A :=
-  sorry
+  match xs with
+  | [] => []
+  | _ :: xss => xss
 
-example : tailL ([10, 20, 30] : List Nat) = [20, 30] := by sorry
-example : tailL ([] : List Nat) = [] := by sorry
+example : tailL ([10, 20, 30] : List Nat) = [20, 30] := by rfl
+example : tailL ([] : List Nat) = [] := by rfl
 
 
 /- __Exercise (difficulty: 1/4)__ Test whether a list is empty. -/
 
 def isEmptyL {A : Type} (xs : List A) : Bool :=
-  sorry
+  match xs with
+  | [] => true
+  | _ => false
 
-example : isEmptyL [true, false] = false    := by sorry
-example : isEmptyL ([] : List Bool) = true  := by sorry
+
+example : isEmptyL [true, false] = false    := by rfl
+example : isEmptyL ([] : List Bool) = true  := by rfl
 
 /- Notice that the type annotation in the last example is necessary: try it! -/
 -- example : isEmptyL [] = true  := by sorry
-
 
 /-
 __Exercise (difficulty: 2/4)__ Prove that a list `l` is empty if and only if
@@ -655,14 +665,35 @@ __Exercise (difficulty: 2/4)__ Prove that a list `l` is empty if and only if
 
 theorem empty_no_head (A : Type) (l : List A) :
   isEmptyL l = true ↔ headOptionL l = none := by
-  sorry
+  constructor
+  · intro h
+    simp [headOptionL]
+    rcases l
+    simp
+    simp
+    contradiction
+  · intro h
+    simp [isEmptyL]
+    rcases l
+    simp
+    simp
+    contradiction
 
 
 /- __Exercise__ Formalize and prove a theorem stating that the tail of a list `l` is
   empty if `l` is empty (use the functions `isEmptyL` and `tailL` given before).
 -/
 
---- theorem nonempty_has_tail ...
+theorem nonempty_has_tail (A : Type) (l : List A) :
+  isEmptyL l → isEmptyL (tailL l) := by
+  intro h
+  simp [tailL]
+  rcases l
+  simp
+  exact h
+  simp
+  simp [isEmptyL] at h
+
 
 end Pattern_matching_on_lists
 
@@ -700,9 +731,10 @@ This functions is *not* polymorphic because the addition operation is specific t
 -/
 
 def sumL : List Nat → Nat
-  := sorry
+  | [] => 0
+  | x :: xs => x + sumL xs
 
-example : sumL [2, 3, 4] = 9 := by sorry
+example : sumL [2, 3, 4] = 9 := by rfl
 
 /-
 The next function joins two lists.  It recursively traverses the first list
@@ -724,7 +756,8 @@ and say which equation you used and which values are used for the variables x, x
 
     appendL (1 :: 2 :: []) (3 :: [])
   = 1 :: appendL (2 :: []) (3 :: [])     -- eqn 2, with x = 1, xs = [2], ys = [3]
-  = ...
+  = 1 :: 2 :: appendL ([]) (3 :: [])     -- eqn 2, with x = 1 :: 2, xs = [], ys = [3]
+  = 1 :: 2 :: 3 :: []                    -- eqn 1, with x = [], xs = [], ys = [3]
 -/
 
 
@@ -732,30 +765,33 @@ and say which equation you used and which values are used for the variables x, x
 list containing `n` copies of `x`. -/
 
 def replicateL {A : Type} : Nat → A → List A
-  := sorry
+  | 0, _ => []
+  | n + 1, t => t :: replicateL n t
 
-example : replicateL 4 true = [true, true, true, true] := by sorry
-example : replicateL 0 "Ciao" = [] := by sorry
+example : replicateL 4 true = [true, true, true, true] := by rfl
+example : replicateL 0 "Ciao" = [] := by rfl
 
 
 /- __Exercise (difficulty: 2/4)__ Return the last element of a list, if one
 exists.  Notice that the recursive call is made on the non-empty tail. -/
 
 def lastOptionL {A : Type u} : List A → Option A
-  := sorry
+  | [] => none
+  | x :: [] => some x
+  | _ :: xs => lastOptionL xs
 
-example : lastOptionL ([10, 20, 30] : List Nat) = some 30 := by sorry
-example : lastOptionL ([] : List Nat) = none := by sorry
+example : lastOptionL ([10, 20, 30] : List Nat) = some 30 := by rfl
+example : lastOptionL ([] : List Nat) = none := by rfl
 
 
 /-
 __Checkpoint 9__  Define functions with the given types, whenever they exists.
 -/
 
-example : {A : Type} → List A → List A := sorry
-example : {A B : Type} → List A → List B := sorry
-example : {A : Type} → List A → Nat := sorry
-example : {A : Type} → List A → A := sorry
+example : {A : Type} → List A → List A := λ l => l
+example : {A B : Type} → List A → List B := λ _ => []
+example : {A : Type} → List A → Nat := λ l => lengthL l
+-- example : {A : Type} → List A → A :=     Impossible
 
 end Recursive_list_functions
 
@@ -800,9 +836,9 @@ example : mapL (fun n => decide (n > 2)) [1, 2, 3] = [false, false, true] := by 
 __Checkpoint 10__  Write down the types of these partial applications.
 -/
 
-#check mapL Nat.succ
-#check mapL (fun n : Nat => decide (n > 2))
-#check mapL (fun b : Bool => !b)
+#check mapL Nat.succ                              -- List Nat
+#check mapL (fun n : Nat => decide (n > 2))       -- List Bool
+#check mapL (fun b : Bool => !b)                  -- List Bool
 
 
 /- __Exercise (difficulty: 1/4)__ Define `filterL`.  It preserves precisely
@@ -810,9 +846,11 @@ the elements for which the Boolean predicate `p` returns `true`. -/
 
 def filterL {A : Type u}
     (p : A → Bool) : List A → List A
-  := sorry
+  | [] => []
+  | x :: xs =>
+    if p x then x :: filterL p xs else filterL p xs
 
-example : filterL (fun n : Nat => decide (n > 2)) [1, 2, 3, 4] = [3, 4] := by sorry
+example : filterL (fun n : Nat => decide (n > 2)) [1, 2, 3, 4] = [3, 4] := by rfl
 
 
 /- __Exercise (difficulty: 1/4)__ Define `allL` and `anyL`.
@@ -824,25 +862,31 @@ Think carefully about the results for the empty list.
 -/
 
 def allL {A : Type u} (p : A → Bool) : List A → Bool
-  := sorry
+  | [] => true
+  | x :: xs =>
+    if p x then allL p xs else false
 
 def anyL {A : Type u} (p : A → Bool) : List A → Bool
-  := sorry
+  | [] => false
+  | x :: xs =>
+    if p x then true else anyL p xs
 
-example : allL (fun n : Nat => decide (n > 0)) [1, 2, 3] = true   := by sorry
-example : allL (fun n : Nat => decide (n > 0)) [1, 0, 3] = false  := by sorry
-example : allL (fun n : Nat => decide (n > 0)) [] = true          := by sorry
-example : anyL (fun n : Nat => decide (n > 5)) [1, 8, 3] = true   := by sorry
-example : anyL (fun n : Nat => decide (n > 5)) [1, 2, 3] = false  := by sorry
-example : anyL (fun n : Nat => decide (n > 5)) [] = false         := by sorry
+example : allL (fun n : Nat => decide (n > 0)) [1, 2, 3] = true   := by rfl
+example : allL (fun n : Nat => decide (n > 0)) [1, 0, 3] = false  := by rfl
+example : allL (fun n : Nat => decide (n > 0)) [] = true          := by rfl
+example : anyL (fun n : Nat => decide (n > 5)) [1, 8, 3] = true   := by rfl
+example : anyL (fun n : Nat => decide (n > 5)) [1, 2, 3] = false  := by rfl
+example : anyL (fun n : Nat => decide (n > 5)) [] = false         := by rfl
 
 
 /- __Exercise (difficulty: 1/4)__ Count the elements satisfying a predicate. -/
 
 def countIfL {A : Type u} (p : A → Bool) : List A → Nat
-  := sorry
+  | [] => 0
+  | x :: xs =>
+    if p x then 1 + countIfL p xs else countIfL p xs
 
-example : countIfL (fun n : Nat => decide (n > 2)) [1, 3, 2, 4, 5] = 3 := by sorry
+example : countIfL (fun n : Nat => decide (n > 2)) [1, 3, 2, 4, 5] = 3 := by rfl
 
 
 
@@ -981,16 +1025,26 @@ theorem appendL_nil_right {A : Type} (xs : List A) :
 
 theorem appendL_associative {A : Type} (xs ys zs : List A) :
     appendL (appendL xs ys) zs = appendL xs (appendL ys zs) := by
-  sorry
-
+  induction xs with
+  | nil => rfl
+  | cons x xs ih =>
+    simp [appendL]
+    rw [ih]
 
 /- __Exercise (difficulty: 2/4)__ Prove that the length of an append is the
 sum of the two lengths. -/
 
 theorem lengthL_appendL {A : Type} (xs ys : List A) :
     lengthL (appendL xs ys) = lengthL xs + lengthL ys := by
-  sorry
-
+  induction xs with
+  | nil =>
+    simp [appendL]
+    rfl
+  | cons x xs ih =>
+    simp [appendL]
+    simp [lengthL]
+    rw [ih]
+    omega
 
 end Induction_on_lists
 
@@ -1059,9 +1113,9 @@ of the list and `B` for the accumulated result.  Predict the types
 of the following three expressions.  In which of them are `A` and `B` different?
 -/
 
-#check @foldRightL
-#check foldRightL (fun (x : Nat) (acc : Nat) => x + acc) 0
-#check foldRightL (fun (x : Nat) (acc : Bool) => acc && decide (x > 0)) true
+#check @foldRightL  -- B
+#check foldRightL (fun (x : Nat) (acc : Nat) => x + acc) 0  -- List Nat → Nat
+#check foldRightL (fun (x : Nat) (acc : Bool) => acc && decide (x > 0)) true  -- List Nat → Bool
 
 /-
 __Checkpoint 14__  Define the length of a list using `foldRightL`.  The
@@ -1070,10 +1124,10 @@ has type `Nat`.
 -/
 
 def lengthFold {A : Type} (xs : List A) : Nat :=
-  sorry
+  foldRightL (fun _ acc => acc + 1) 0 xs
 
-example : lengthFold ["a", "b", "c"] = 3  := by sorry
-example : lengthFold ([] : List Bool) = 0 := by sorry
+example : lengthFold ["a", "b", "c"] = 3  := by rfl
+example : lengthFold ([] : List Bool) = 0 := by rfl
 
 end Folding_lists
 
@@ -1156,9 +1210,9 @@ Two details are important in practice:
 
 /- __Checkpoint 15__ Predict the values of the following pipelines -/
 
-example : (3 |> squareN  |> squareN |> doubleN) = sorry := by sorry
-example : (10 |> Nat.sub 3) = sorry := by sorry
-example : (10 |> (fun x => Nat.sub x 3)) = sorry := by sorry
+example : (3 |> squareN  |> squareN |> doubleN) = 162 := by rfl
+example : (10 |> Nat.sub 3) = 0 := by rfl
+example : (10 |> (fun x => Nat.sub x 3)) = 7 := by rfl
 
 
 /-
@@ -1192,11 +1246,15 @@ sum of the squares of all the even elements of a list. Combine map, filter and f
 with the pipe operator.
 -/
 
-def sumSqEven (xs : List Nat) : Nat := sorry
+def sumSqEven (xs : List Nat) : Nat :=
+  match xs with
+  | [] => 0
+  | x :: xs =>
+    if (x % 2) == 0 then squareN x + sumSqEven xs else sumSqEven xs
 
-example : sumSqEven [] = 0 := by sorry
-example : sumSqEven [1, 3, 5] = 0 := by sorry
-example : sumSqEven [1, 2, 3, 4, 5] = 20 := by sorry
+example : sumSqEven [] = 0 := by rfl
+example : sumSqEven [1, 3, 5] = 0 := by rfl
+example : sumSqEven [1, 2, 3, 4, 5] = 20 := by rfl
 
 
 end Pipe_operator
